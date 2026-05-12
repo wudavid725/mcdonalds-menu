@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>麥當勞雙語菜單 McDonald's Bilingual Menu</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Noto Sans TC", "Microsoft JhengHei", Arial, sans-serif;
+      background: #f5f5f5;
+      color: #222;
+    }
+
+    /* ── Header ── */
+    header {
+      background: #DA291C;
+      color: #fff;
+      text-align: center;
+      padding: 16px 12px 12px;
+    }
+    header h1 { font-size: 1.4rem; letter-spacing: 1px; }
+    header p  { font-size: 0.82rem; opacity: .85; margin-top: 4px; }
+
+    /* ── Tab bar ── */
+    #tab-bar-wrap {
+      background: #FFC72C;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 6px rgba(0,0,0,.15);
+    }
+    #tabs {
+      display: flex;
+      overflow-x: auto;
+      gap: 5px;
+      padding: 8px 10px;
+      scrollbar-width: thin;
+    }
+    #tabs::-webkit-scrollbar { height: 4px; }
+    #tabs::-webkit-scrollbar-thumb { background: #DA291C; border-radius: 2px; }
+    #tabs button {
+      flex-shrink: 0;
+      background: #fff;
+      border: 2px solid #DA291C;
+      border-radius: 20px;
+      padding: 5px 12px;
+      font-size: 0.80rem;
+      cursor: pointer;
+      font-weight: bold;
+      color: #DA291C;
+      white-space: nowrap;
+      transition: all .18s;
+      line-height: 1.35;
+      text-align: center;
+    }
+    #tabs button.active,
+    #tabs button:hover {
+      background: #DA291C;
+      color: #fff;
+    }
+
+    /* ── Main layout ── */
+    main {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 14px 10px 90px;
+    }
+
+    /* ── Sections ── */
+    .section { display: none; }
+    .section.active { display: block; }
+
+    .section-title {
+      font-size: 1.05rem;
+      color: #DA291C;
+      border-left: 5px solid #FFC72C;
+      padding: 6px 10px;
+      margin: 16px 0 10px;
+      background: #fff8e1;
+      border-radius: 0 6px 6px 0;
+      font-weight: bold;
+    }
+    .section-title:first-child { margin-top: 0; }
+
+    /* ── Menu grid ── */
+    .menu-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    /* ── Item card ── */
+    label.item {
+      background: #fff;
+      border-radius: 8px;
+      padding: 11px 13px;
+      border: 2px solid #e5e5e5;
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      cursor: pointer;
+      transition: border-color .15s, background .15s;
+      user-select: none;
+    }
+    label.item:hover { border-color: #FFC72C; }
+    label.item.selected { border-color: #DA291C; background: #fff5f5; }
+
+    label.item input[type="checkbox"] {
+      margin-top: 3px;
+      accent-color: #DA291C;
+      width: 17px; height: 17px;
+      flex-shrink: 0;
+    }
+    .item-text { flex: 1; min-width: 0; }
+    .item-zh { font-size: 0.97rem; font-weight: bold; line-height: 1.4; }
+    .item-en { font-size: 0.83rem; color: #555; margin-top: 2px; line-height: 1.4; }
+
+    /* Non-selectable info card */
+    div.info-card {
+      background: #fff;
+      border-radius: 8px;
+      padding: 11px 14px;
+      border: 2px solid #e5e5e5;
+    }
+    div.info-card .item-zh { font-size: 0.97rem; font-weight: bold; }
+    div.info-card .item-en { font-size: 0.83rem; color: #555; margin-top: 2px; }
+    div.info-card .item-detail { font-size: 0.78rem; color: #888; margin-top: 4px; }
+
+    /* Zone labels for 1+1 */
+    .zone-label {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: bold;
+      padding: 2px 9px;
+      border-radius: 12px;
+      margin-bottom: 8px;
+    }
+    .zone-red  { background: #DA291C; color: #fff; }
+    .zone-white{ background: #fff; color: #DA291C; border: 2px solid #DA291C; }
+
+    /* ── Phrase section ── */
+    .phrase-block {
+      background: #fff;
+      border-radius: 8px;
+      padding: 12px 15px;
+      margin-bottom: 8px;
+      border-left: 5px solid #FFC72C;
+    }
+    .phrase-block .en { font-size: 0.95rem; color: #DA291C; font-weight: bold; line-height: 1.6; }
+    .phrase-block .zh { font-size: 0.83rem; color: #555; margin-top: 2px; line-height: 1.5; }
+
+    /* ── Bottom order panel ── */
+    #order-panel {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      background: #DA291C;
+      color: #fff;
+      padding: 9px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      z-index: 200;
+      box-shadow: 0 -3px 10px rgba(0,0,0,.22);
+    }
+    #order-summary { flex: 1; font-size: 0.83rem; min-width: 0; }
+    #order-summary strong { display: block; font-size: 0.95rem; margin-bottom: 2px; }
+    #order-items { white-space: nowrap; overflow-x: auto; }
+    .order-tag {
+      display: inline-block;
+      background: rgba(255,255,255,.2);
+      border-radius: 4px;
+      padding: 1px 7px;
+      margin: 1px 2px;
+      white-space: nowrap;
+    }
+    #clear-btn {
+      flex-shrink: 0;
+      background: #fff;
+      color: #DA291C;
+      border: none;
+      border-radius: 20px;
+      padding: 7px 14px;
+      font-weight: bold;
+      cursor: pointer;
+      font-size: 0.82rem;
+    }
+    #cart-btn {
+      flex-shrink: 0;
+      background: #FFC72C;
+      color: #222;
+      border: none;
+      border-radius: 20px;
+      padding: 7px 14px;
+      font-weight: bold;
+      cursor: pointer;
+      font-size: 0.82rem;
+    }
+
+    /* ── Modal ── */
+    #cart-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,.55);
+      z-index: 300;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    #cart-modal.open { display: flex; }
+    #cart-box {
+      background: #fff;
+      border-radius: 14px;
+      width: 100%;
+      max-width: 520px;
+      max-height: 80vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    #cart-header {
+      background: #DA291C;
+      color: #fff;
+      padding: 14px 18px;
+      font-size: 1rem;
+      font-weight: bold;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    #cart-close {
+      background: none;
+      border: none;
+      color: #fff;
+      font-size: 1.4rem;
+      cursor: pointer;
+      line-height: 1;
+    }
+    #cart-list {
+      overflow-y: auto;
+      padding: 12px 16px;
+      flex: 1;
+    }
+    .cart-item {
+      padding: 10px 0;
+      border-bottom: 1px solid #eee;
+    }
+    .cart-item:last-child { border-bottom: none; }
+    .cart-item .c-zh { font-size: 1rem; font-weight: bold; }
+    .cart-item .c-en { font-size: 0.85rem; color: #555; margin-top: 2px; }
+    #cart-empty {
+      text-align: center;
+      color: #aaa;
+      padding: 30px 0;
+      font-size: 0.95rem;
+    }
+
+    @media (max-width: 480px) {
+      .menu-grid { grid-template-columns: 1fr; }
+    }
+
+    @media print {
+      #tab-bar-wrap, #order-panel { display: none !important; }
+      .section { display: block !important; }
+      body { background: #fff; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>麥當勞雙語菜單 McDonald's Bilingual Menu</h1>
+
+</header>
+
+<div id="tab-bar-wrap">
+  <div id="tabs">
+    <button class="active"  data-tab="breakfast">早餐<br>Breakfast</button>
+    <button data-tab="oneplus">1+1星級點<br>1+1 Star Picks</button>
+    <button data-tab="meals">超值全餐<br>Value Meals</button>
+    <button data-tab="signature">極選系列<br>Signature</button>
+    <button data-tab="sides">全餐配餐<br>Meal Sides</button>
+    <button data-tab="sharebox">分享盒<br>Share Boxes</button>
+    <button data-tab="happy">Happy Meal®</button>
+    <button data-tab="mccafe">McCafé®</button>
+    <button data-tab="drinks">飲料<br>Drinks</button>
+    <button data-tab="snacks">點心<br>Snacks</button>
+    <button data-tab="phrases">💬 點餐用語<br>Phrases</button>
+  </div>
+</div>
+
+<main>
+
+  <!-- ══════════ 1. 早餐 Breakfast ══════════ -->
+  <div class="section active" id="tab-breakfast">
+    <div class="section-title">早餐 Breakfast <span style="font-weight:normal;font-size:.8rem;color:#888;">供應至 10:30 AM</span></div>
+    <div class="menu-grid">
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">滿福堡®</div><div class="item-en">Egg McMuffin®</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">豬肉滿福堡</div><div class="item-en">Sausage McMuffin®</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">豬肉滿福堡加蛋</div><div class="item-en">Sausage McMuffin® with Egg</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">無敵豬肉滿福堡加蛋</div><div class="item-en">Double Sausage McMuffin® with Egg</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">青蔬滿福堡</div><div class="item-en">Veggie McMuffin®</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">吉事蛋堡</div><div class="item-en">Cheese & Egg Burger</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">豬肉蛋堡</div><div class="item-en">Sausage & Egg Burger</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">火腿蛋堡</div><div class="item-en">Ham & Egg Burger</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">豬肉鬆餅</div><div class="item-en">Sausage Hotcakes</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">鬆餅（3片）</div><div class="item-en">Hotcakes (3 pieces)</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">鷄塊鬆餅大早餐</div><div class="item-en">McNuggets Hotcakes Big Breakfast</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">番茄嫩蛋焙果堡</div><div class="item-en">Tomato & Egg Bagel Burger</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">現烤焙果</div><div class="item-en">Freshly Baked Bagel</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">蕈菇嫩蛋焙果堡</div><div class="item-en">Mushroom & Egg Bagel Burger</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">麥香魚®</div><div class="item-en">Filet-O-Fish®</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">麥香鷄®</div><div class="item-en">McChicken®</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">麥克鷄塊®（6塊）</div><div class="item-en">Chicken McNuggets® (6 pcs)</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">麥克鷄塊®（10塊）</div><div class="item-en">Chicken McNuggets® (10 pcs)</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">原味可頌</div><div class="item-en">Plain Croissant</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">巧克力榛果可頌</div><div class="item-en">Chocolate Hazelnut Croissant</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">肉桂捲</div><div class="item-en">Cinnamon Roll</div></div></label>
+    </div>
+  </div>
+
+  <!-- ══════════ 2. 1+1星級點 ══════════ -->
+  <div class="section" id="tab-oneplus">
+    <div class="section-title">1+1 星級點 1+1 Star Picks</div>
+    <p style="font-size:.82rem;color:#666;margin-bottom:10px;">從紅區選1項＋白區選1杯飲料 Pick 1 from the Red Zone + 1 drink from the White Zone</p>
+
+    <div class="zone-label zone-red">紅區商品 Red Zone Items</div>
+    <div class="menu-grid" style="margin-bottom:16px;">
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">麥香鷄®</div><div class="item-en">McChicken®</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">吉事漢堡</div><div class="item-en">Cheeseburger</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">麥克鷄塊®（4塊）</div><div class="item-en">Chicken McNuggets® (4 pcs)</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">麥克鷄塊®（6塊）</div><div class="item-en">Chicken McNuggets® (6 pcs)</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">勁辣香鷄翅（一份兩塊）</div><div class="item-en">Spicy Chicken Wings (2 pcs)</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">薯條（小）</div><div class="item-en">Fries (Small)</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">大蛋捲冰淇淋</div><div class="item-en">Large Ice Cream</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">麥克雙牛堡</div><div class="item-en">McDouble Burger</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">蘋果派</div><div class="item-en">Apple Pie</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">原味麥脆鷄腿（1塊）</div><div class="item-en">Crispy Chicken Leg, Original (1 pc)</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">辣味麥脆鷄腿（1塊）</div><div class="item-en">Crispy Chicken Leg, Spicy (1 pc)</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">麥香魚®</div><div class="item-en">Filet-O-Fish®</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">OREO 冰炫風®</div><div class="item-en">OREO McFlurry®</div></div></label>
+    </div>
+
+    <div class="zone-label zone-white">白區飲品 White Zone Drinks</div>
+    <div class="menu-grid">
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">可樂（小）</div><div class="item-en">Coca-Cola (Small)</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">雪碧（小）</div><div class="item-en">Sprite (Small)</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">檸檬風味紅茶（冰）（小）</div><div class="item-en">Lemon Flavored Black Tea (Iced) (Small)</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">無糖紅茶（冰）（小）</div><div class="item-en">Sugar-Free Black Tea (Iced) (Small)</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">無糖綠茶（冰）（小）</div><div class="item-en">Sugar-Free Green Tea (Iced) (Small)</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">紅茶（熱）</div><div class="item-en">Tea (Hot)</div></div></label>
+    </div>
+  </div>
+
+  <!-- ══════════ 3. 超值全餐 ══════════ -->
+  <div class="section" id="tab-meals">
+    <div class="section-title">超值全餐 Extra Value Meals</div>
+    <p style="font-size:.82rem;color:#666;margin-bottom:12px;">全餐含配餐＋飲料 Includes a side + drink</p>
+
+    <div class="section-title" style="font-size:.88rem;">牛 Beef</div>
+    <div class="menu-grid" style="margin-bottom:14px;">
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">大麥克®</div><div class="item-en">Big Mac®</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">雙層牛肉吉事堡</div><div class="item-en">Double Cheeseburger</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">四盎司牛肉堡</div><div class="item-en">Classic Angus Beef Burger</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">雙層四盎司牛肉堡</div><div class="item-en">Double Classic Angus Beef Burger</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">BLT 安格斯牛肉堡</div><div class="item-en">BLT Angus Beef Burger</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">帕瑪森安格斯牛肉堡</div><div class="item-en">Parmesan Angus Beef Burger</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">蕈菇安格斯牛肉堡</div><div class="item-en">Mushroom Angus Beef Burger</div></div></label>
+    </div>
+
+    <div class="section-title" style="font-size:.88rem;">雞 Chicken</div>
+    <div class="menu-grid" style="margin-bottom:14px;">
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">麥香鷄®</div><div class="item-en">McChicken®</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">雙層麥香鷄</div><div class="item-en">Double McChicken</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">嫩煎鷄腿堡</div><div class="item-en">Grilled BBQ Chicken Burger</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">勁辣鷄腿堡</div><div class="item-en">Spicy Chicken Filet Burger</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">麥克鷄塊®（6塊）</div><div class="item-en">Chicken McNuggets® (6 pcs)</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">麥克鷄塊®（10塊）</div><div class="item-en">Chicken McNuggets® (10 pcs)</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">原味麥脆鷄腿（2塊）</div><div class="item-en">Original Crispy 2pc</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">辣味麥脆鷄腿（2塊）</div><div class="item-en">Spicy Crispy 2pc</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">BLT 嫩煎鷄腿堡</div><div class="item-en">BLT Grilled Chicken Burger</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">帕瑪森主廚鷄腿堡</div><div class="item-en">Parmesan Crispy Chicken Burger</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">蕈菇主廚鷄腿堡</div><div class="item-en">Mushroom Crispy Chicken Burger</div></div></label>
+    </div>
+
+    <div class="section-title" style="font-size:.88rem;">魚 Fish</div>
+    <div class="menu-grid" style="margin-bottom:14px;">
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">麥香魚®</div><div class="item-en">Filet-O-Fish®</div></div></label>
+    </div>
+
+    <div class="section-title" style="font-size:.88rem;">沙拉 Salad</div>
+    <div class="menu-grid">
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">藜麥沙拉</div><div class="item-en">Quinoa Salad</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">藜麥鱈魚沙拉</div><div class="item-en">Quinoa Salad with Fish Filet</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">藜麥烤鷄沙拉</div><div class="item-en">Quinoa Salad with Grilled Chicken</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">藜麥辣脆鷄沙拉</div><div class="item-en">Quinoa Salad with Spicy Fried Chicken</div></div></label>
+    </div>
+  </div>
+
+  <!-- ══════════ 4. 極選系列 ══════════ -->
+  <div class="section" id="tab-signature">
+    <div class="section-title">極選系列 Signature Collection</div>
+
+    <div class="section-title" style="font-size:.88rem;">牛 Beef</div>
+    <div class="menu-grid" style="margin-bottom:14px;">
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">BLT 安格斯牛肉堡</div><div class="item-en">BLT Angus Beef Burger</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">帕瑪森安格斯牛肉堡</div><div class="item-en">Parmesan Angus Beef Burger</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">蕈菇安格斯牛肉堡</div><div class="item-en">Mushroom Angus Beef Burger</div></div></label>
+    </div>
+
+    <div class="section-title" style="font-size:.88rem;">雞 Chicken</div>
+    <div class="menu-grid" style="margin-bottom:14px;">
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">BLT 嫩煎鷄腿堡</div><div class="item-en">BLT Grilled Chicken Burger</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">帕瑪森主廚鷄腿堡</div><div class="item-en">Parmesan Crispy Chicken Burger</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">蕈菇主廚鷄腿堡</div><div class="item-en">Mushroom Crispy Chicken Burger</div></div></label>
+    </div>
+
+    <div class="section-title" style="font-size:.88rem;">沙拉 Salad</div>
+    <div class="menu-grid">
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">藜麥沙拉</div><div class="item-en">Quinoa Salad</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">藜麥鱈魚沙拉</div><div class="item-en">Quinoa Salad with Fish Filet</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">藜麥烤鷄沙拉</div><div class="item-en">Quinoa Salad with Grilled Chicken</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">藜麥辣脆鷄沙拉</div><div class="item-en">Quinoa Salad with Spicy Fried Chicken</div></div></label>
+    </div>
+  </div>
+
+  <!-- ══════════ 5. 超值全餐配餐 ══════════ -->
+  <div class="section" id="tab-sides">
+    <div class="section-title">超值全餐配餐選項 Side Choice</div>
+    <p style="font-size:.82rem;color:#666;margin-bottom:14px;">點全餐時店員會問：<b>「你要哪種配餐？」</b><br>The staff will ask: <b>"Which side would you like?"</b></p>
+
+    <!-- A -->
+    <div class="zone-label zone-red" style="margin-bottom:8px;">A 配餐</div>
+    <div class="menu-grid" style="margin-bottom:16px;">
+      <label class="item"><input type="radio" name="side"><div class="item-text"><div class="item-zh">中薯</div><div class="item-en">A: Fries (M)</div></div></label>
+      <label class="item"><input type="radio" name="side"><div class="item-text"><div class="item-zh">大薯（升級加價）</div><div class="item-en">A: Fries (L) <span style="color:#DA291C;font-size:.78rem;">upgrade</span></div></div></label>
+    </div>
+
+    <!-- B -->
+    <div class="zone-label zone-red" style="margin-bottom:8px;">B 配餐</div>
+    <div class="menu-grid" style="margin-bottom:16px;">
+      <label class="item"><input type="radio" name="side"><div class="item-text"><div class="item-zh">沙拉（大）</div><div class="item-en">B: Salad (L)</div></div></label>
+    </div>
+
+    <!-- C -->
+    <div class="zone-label zone-red" style="margin-bottom:8px;">C 配餐</div>
+    <div class="menu-grid" style="margin-bottom:16px;">
+      <label class="item"><input type="radio" name="side"><div class="item-text"><div class="item-zh">原味麥脆鷄腿<br><span style="font-size:.78rem;color:#888;">棒腿或大腿隨機</span></div><div class="item-en">C: Original McCrispy<br><span style="font-size:.78rem;color:#888;">Drumstick &amp; thigh distributed randomly</span></div></div></label>
+      <label class="item"><input type="radio" name="side"><div class="item-text"><div class="item-zh">辣味麥脆鷄腿<br><span style="font-size:.78rem;color:#888;">棒腿或大腿隨機</span></div><div class="item-en">C: Spicy McCrispy<br><span style="font-size:.78rem;color:#888;">Drumstick &amp; thigh distributed randomly</span></div></div></label>
+    </div>
+
+    <!-- D -->
+    <div class="zone-label zone-red" style="margin-bottom:8px;">D 配餐</div>
+    <div class="menu-grid" style="margin-bottom:16px;">
+      <label class="item"><input type="radio" name="side"><div class="item-text"><div class="item-zh">OREO 冰炫風®</div><div class="item-en">D: OREO McFlurry®</div></div></label>
+      <label class="item"><input type="radio" name="side"><div class="item-text"><div class="item-zh">雙倍 OREO 冰炫風</div><div class="item-en">D: Double OREO McFlurry</div></div></label>
+      <label class="item" style="opacity:.5;pointer-events:none;"><input type="radio" name="side" disabled><div class="item-text"><div class="item-zh">草莓 OREO 冰炫風 <span style="color:#DA291C;font-size:.78rem;">目前無供應</span></div><div class="item-en">D: Strawberry OREO McFlurry <span style="font-size:.78rem;">Currently unavailable</span></div></div></label>
+    </div>
+
+    <!-- E -->
+    <div class="zone-label zone-red" style="margin-bottom:8px;">E 配餐</div>
+    <div class="menu-grid">
+      <label class="item"><input type="radio" name="side"><div class="item-text"><div class="item-zh">麥克鷄塊®（6塊）</div><div class="item-en">E: Chicken McNuggets (6pc)</div></div></label>
+    </div>
+
+    <!-- Drink -->
+    <div class="zone-label zone-white" style="margin-top:18px;margin-bottom:8px;">飲料選擇 Drink Choice</div>
+    <p style="font-size:.82rem;color:#666;margin-bottom:10px;">店員接著會問：<b>「你要什麼飲料？」</b><br>The staff will then ask: <b>"What would you like to drink?"</b></p>
+
+    <div class="section-title" style="font-size:.88rem;margin-bottom:8px;">一般飲料 Soft Drinks &amp; Others</div>
+    <div class="menu-grid" style="margin-bottom:14px;">
+      <label class="item"><input type="radio" name="drink"><div class="item-text"><div class="item-zh">可口可樂（中）</div><div class="item-en">Coca-Cola (M)</div></div></label>
+      <label class="item"><input type="radio" name="drink"><div class="item-text"><div class="item-zh">可口可樂 Zero（中）</div><div class="item-en">Coke Zero (M)</div></div></label>
+      <label class="item"><input type="radio" name="drink"><div class="item-text"><div class="item-zh">雪碧（中）</div><div class="item-en">Sprite (M)</div></div></label>
+      <label class="item"><input type="radio" name="drink"><div class="item-text"><div class="item-zh">檸檬風味紅茶（冰）（中）</div><div class="item-en">Lemon Flavored Black Tea (Iced) (M)</div></div></label>
+      <label class="item"><input type="radio" name="drink"><div class="item-text"><div class="item-zh">無糖紅茶（冰）（中）</div><div class="item-en">Sugar-Free Black Tea (Iced) (M)</div></div></label>
+      <label class="item"><input type="radio" name="drink"><div class="item-text"><div class="item-zh">無糖綠茶（冰）（中）</div><div class="item-en">Sugar-Free Green Tea (Iced) (M)</div></div></label>
+      <label class="item"><input type="radio" name="drink"><div class="item-text"><div class="item-zh">紅茶（熱）</div><div class="item-en">Tea (Hot)</div></div></label>
+      <label class="item"><input type="radio" name="drink"><div class="item-text"><div class="item-zh">奶茶（熱）</div><div class="item-en">Milk Tea (Hot)</div></div></label>
+      <label class="item"><input type="radio" name="drink"><div class="item-text"><div class="item-zh">奶茶（冰）</div><div class="item-en">Milk Tea (Iced)</div></div></label>
+      <label class="item"><input type="radio" name="drink"><div class="item-text"><div class="item-zh">台灣鮮榨柳丁汁</div><div class="item-en">Taiwan Fresh Orange Juice</div></div></label>
+      <label class="item"><input type="radio" name="drink"><div class="item-text"><div class="item-zh">鮮乳</div><div class="item-en">Milk</div></div></label>
+      <label class="item"><input type="radio" name="drink"><div class="item-text"><div class="item-zh">玉米湯（小）</div><div class="item-en">Corn Soup (S)</div></div></label>
+      <label class="item"><input type="radio" name="drink"><div class="item-text"><div class="item-zh">玉米湯（大）</div><div class="item-en">Corn Soup (L)</div></div></label>
+      <label class="item"><input type="radio" name="drink"><div class="item-text"><div class="item-zh">Evian 礦泉水</div><div class="item-en">Evian Water</div></div></label>
+      <label class="item" style="opacity:.5;pointer-events:none;"><input type="radio" name="drink" disabled><div class="item-text"><div class="item-zh">草莓氣泡飲 <span style="color:#DA291C;font-size:.78rem;">目前無供應</span></div><div class="item-en">Strawberry Sparkling Drink <span style="font-size:.78rem;">Currently unavailable</span></div></div></label>
+      <label class="item" style="opacity:.5;pointer-events:none;"><input type="radio" name="drink" disabled><div class="item-text"><div class="item-zh">Perrier 氣泡水 <span style="color:#DA291C;font-size:.78rem;">目前無供應</span></div><div class="item-en">Perrier <span style="font-size:.78rem;">Currently unavailable</span></div></div></label>
+    </div>
+
+    <div class="section-title" style="font-size:.88rem;margin-bottom:8px;">McCafé® 咖啡</div>
+    <div class="menu-grid">
+      <label class="item"><input type="radio" name="drink"><div class="item-text"><div class="item-zh">金選美式咖啡（熱）</div><div class="item-en">Select Blend Americano (Hot)</div></div></label>
+      <label class="item"><input type="radio" name="drink"><div class="item-text"><div class="item-zh">金選美式咖啡（冰）</div><div class="item-en">Select Blend Americano (Iced)</div></div></label>
+      <label class="item"><input type="radio" name="drink"><div class="item-text"><div class="item-zh">金選美式咖啡（冰）大杯</div><div class="item-en">Large Select Blend Americano (Iced)</div></div></label>
+      <label class="item"><input type="radio" name="drink"><div class="item-text"><div class="item-zh">金選那堤（熱）</div><div class="item-en">Select Blend Latte (Hot)</div></div></label>
+      <label class="item"><input type="radio" name="drink"><div class="item-text"><div class="item-zh">金選那堤（冰）</div><div class="item-en">Select Blend Latte (Iced)</div></div></label>
+      <label class="item"><input type="radio" name="drink"><div class="item-text"><div class="item-zh">美式咖啡（熱）</div><div class="item-en">Americano (Hot)</div></div></label>
+      <label class="item"><input type="radio" name="drink"><div class="item-text"><div class="item-zh">美式咖啡（冰）</div><div class="item-en">Americano (Iced)</div></div></label>
+      <label class="item"><input type="radio" name="drink"><div class="item-text"><div class="item-zh">那堤（熱）</div><div class="item-en">Latte (Hot)</div></div></label>
+      <label class="item"><input type="radio" name="drink"><div class="item-text"><div class="item-zh">那堤（冰）</div><div class="item-en">Latte (Iced)</div></div></label>
+      <label class="item"><input type="radio" name="drink"><div class="item-text"><div class="item-zh">卡布奇諾（熱）</div><div class="item-en">Cappuccino (Hot)</div></div></label>
+      <label class="item"><input type="radio" name="drink"><div class="item-text"><div class="item-zh">卡布奇諾（冰）</div><div class="item-en">Cappuccino (Iced)</div></div></label>
+      <label class="item"><input type="radio" name="drink"><div class="item-text"><div class="item-zh">義式濃縮咖啡（熱）</div><div class="item-en">Espresso (Hot)</div></div></label>
+      <label class="item"><input type="radio" name="drink"><div class="item-text"><div class="item-zh">蜂蜜紅茶（冰）</div><div class="item-en">Honey Black Tea (Iced)</div></div></label>
+      <label class="item"><input type="radio" name="drink"><div class="item-text"><div class="item-zh">蜂蜜奶茶（熱）</div><div class="item-en">Honey Milk Tea (Hot)</div></div></label>
+      <label class="item"><input type="radio" name="drink"><div class="item-text"><div class="item-zh">蜂蜜奶茶（冰）</div><div class="item-en">Honey Milk Tea (Iced)</div></div></label>
+      <label class="item"><input type="radio" name="drink"><div class="item-text"><div class="item-zh">焦糖奶茶（冰）</div><div class="item-en">Caramel Milk Tea (Iced)</div></div></label>
+    </div>
+  </div>
+
+  <!-- ══════════ 6. 分享盒 ══════════ -->
+  <div class="section" id="tab-sharebox">
+    <div class="section-title">麥當勞分享盒 Happy Sharing Box</div>
+    <div class="menu-grid">
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">麥脆鷄腿分享盒（6塊）</div><div class="item-en">Original McCrispy Sharing Box</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">麥克鷄塊分享盒（20塊）</div><div class="item-en">Chicken McNuggets Sharing Box (20 pcs)</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">麥克鷄塊分享盒（30塊）</div><div class="item-en">Chicken McNuggets Sharing Box (30 pcs)</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">鷄塊鷄腿分享盒</div><div class="item-en">Chicken Nuggets & Original McCrispy Sharing Box</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">勁辣香鷄翅分享盒</div><div class="item-en">Spicy Chicken Wing Box</div></div></label>
+    </div>
+  </div>
+
+  <!-- ══════════ 7. Happy Meal ══════════ -->
+  <div class="section" id="tab-happy">
+    <div class="section-title">Happy Meal® 快樂兒童餐</div>
+    <div class="menu-grid">
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">四塊麥克鷄塊 Happy Meal®</div><div class="item-en">Chicken Nuggets (4pc) Happy Meal®</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">漢堡 Happy Meal®</div><div class="item-en">Hamburger Happy Meal®</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">陽光鱈魚堡 Happy Meal®</div><div class="item-en">McFish Happy Meal®</div></div></label>
+    </div>
+  </div>
+
+  <!-- ══════════ 8. McCafé ══════════ -->
+  <div class="section" id="tab-mccafe">
+    <div class="section-title">McCafé® 咖啡</div>
+    <div class="menu-grid">
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">金選美式咖啡（熱）</div><div class="item-en">Select Blend Americano (Hot)</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">金選美式咖啡（冰）</div><div class="item-en">Select Blend Americano (Iced)</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">金選美式咖啡（冰）大杯</div><div class="item-en">Large Select Blend Americano (Iced)</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">金選那堤（熱）</div><div class="item-en">Select Blend Latte (Hot)</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">金選那堤（冰）</div><div class="item-en">Select Blend Latte (Iced)</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">美式咖啡（熱）</div><div class="item-en">Americano (Hot)</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">美式咖啡（冰）</div><div class="item-en">Americano (Iced)</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">那堤（熱）</div><div class="item-en">Latte (Hot)</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">那堤（冰）</div><div class="item-en">Latte (Iced)</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">卡布奇諾（熱）</div><div class="item-en">Cappuccino (Hot)</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">卡布奇諾（冰）</div><div class="item-en">Cappuccino (Iced)</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">義式濃縮咖啡（熱）</div><div class="item-en">Espresso (Hot)</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">蜂蜜紅茶（冰）</div><div class="item-en">Honey Black Tea (Iced)</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">蜂蜜奶茶（熱）</div><div class="item-en">Honey Milk Tea (Hot)</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">蜂蜜奶茶（冰）</div><div class="item-en">Honey Milk Tea (Iced)</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">焦糖奶茶（冰）</div><div class="item-en">Caramel Milk Tea (Iced)</div></div></label>
+    </div>
+    <div class="section-title">McCafé® 輕食 Baked Goods</div>
+    <div class="menu-grid">
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">原味可頌</div><div class="item-en">Croissant</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">巧克力榛果可頌</div><div class="item-en">Chocolate Croissant</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">肉桂捲</div><div class="item-en">Cinnamon Swirl</div></div></label>
+    </div>
+  </div>
+
+  <!-- ══════════ 9. 飲料 ══════════ -->
+  <div class="section" id="tab-drinks">
+    <div class="section-title">一般飲料 Soft Drinks &amp; Others</div>
+    <div class="menu-grid" style="margin-bottom:16px;">
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">可口可樂（中）</div><div class="item-en">Coca-Cola (M)</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">可口可樂 Zero（中）</div><div class="item-en">Coke Zero (M)</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">雪碧（中）</div><div class="item-en">Sprite (M)</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">檸檬風味紅茶（冰）（中）</div><div class="item-en">Lemon Flavored Black Tea (Iced) (M)</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">無糖紅茶（冰）（中）</div><div class="item-en">Sugar-Free Black Tea (Iced) (M)</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">無糖綠茶（冰）（中）</div><div class="item-en">Sugar-Free Green Tea (Iced) (M)</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">紅茶（熱）</div><div class="item-en">Tea (Hot)</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">奶茶（熱）</div><div class="item-en">Milk Tea (Hot)</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">奶茶（冰）</div><div class="item-en">Milk Tea (Iced)</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">台灣鮮榨柳丁汁</div><div class="item-en">Taiwan Fresh Orange Juice</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">鮮乳</div><div class="item-en">Milk</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">玉米湯（小）</div><div class="item-en">Corn Soup (S)</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">玉米湯（大）</div><div class="item-en">Corn Soup (L)</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">Evian 礦泉水</div><div class="item-en">Evian Water</div></div></label>
+      <label class="item" style="opacity:.5;pointer-events:none;"><input type="checkbox" disabled><div class="item-text"><div class="item-zh">草莓氣泡飲 <span style="color:#DA291C;font-size:.78rem;">目前無供應</span></div><div class="item-en">Strawberry Sparkling Drink <span style="font-size:.78rem;">Currently unavailable</span></div></div></label>
+      <label class="item" style="opacity:.5;pointer-events:none;"><input type="checkbox" disabled><div class="item-text"><div class="item-zh">Perrier 氣泡水 <span style="color:#DA291C;font-size:.78rem;">目前無供應</span></div><div class="item-en">Perrier <span style="font-size:.78rem;">Currently unavailable</span></div></div></label>
+    </div>
+  </div>
+
+  <!-- ══════════ 10. 點心 ══════════ -->
+  <div class="section" id="tab-snacks">
+    <div class="section-title">漢堡 Burgers</div>
+    <div class="menu-grid" style="margin-bottom:14px;">
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">麥克雙牛堡</div><div class="item-en">McDouble</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">吉事漢堡</div><div class="item-en">Cheese Burger</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">漢堡</div><div class="item-en">Hamburger</div></div></label>
+    </div>
+
+    <div class="section-title">鷄塊 &amp; 炸鷄 Chicken</div>
+    <div class="menu-grid" style="margin-bottom:14px;">
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">麥克鷄塊®（4塊）</div><div class="item-en">Chicken McNuggets (4pcs)</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">麥克鷄塊®（6塊）</div><div class="item-en">Chicken McNuggets (6pc)</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">麥克鷄塊®（10塊）</div><div class="item-en">Chicken McNuggets (10pc)</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">勁辣香鷄翅（2塊）</div><div class="item-en">Spicy Wings(2pc)</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">勁辣香鷄翅（6塊）</div><div class="item-en">Spicy Wings(6pc)</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">原味麥脆鷄腿（1塊）<br><span style="font-size:.78rem;color:#888;">棒腿或大腿隨機</span></div><div class="item-en">Original McCrispy<br><span style="font-size:.78rem;color:#888;">Drumsticks &amp; thighs are distributed randomly</span></div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">原味麥脆鷄腿（2塊）<br><span style="font-size:.78rem;color:#888;">棒腿或大腿隨機</span></div><div class="item-en">Original McCrispy 2pc<br><span style="font-size:.78rem;color:#888;">Drumsticks &amp; thighs are distributed randomly</span></div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">辣味麥脆鷄腿（1塊）<br><span style="font-size:.78rem;color:#888;">棒腿或大腿隨機</span></div><div class="item-en">Spicy McCrispy<br><span style="font-size:.78rem;color:#888;">Drumsticks &amp; thighs are distributed randomly</span></div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">辣味麥脆鷄腿（2塊）<br><span style="font-size:.78rem;color:#888;">棒腿或大腿隨機</span></div><div class="item-en">Spicy McCrispy 2pc<br><span style="font-size:.78rem;color:#888;">Drumsticks &amp; thighs are distributed randomly</span></div></div></label>
+    </div>
+
+    <div class="section-title">配餐 Sides</div>
+    <div class="menu-grid" style="margin-bottom:14px;">
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">薯條</div><div class="item-en">Fries</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">薯餅</div><div class="item-en">Hash Browns</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">玉米湯</div><div class="item-en">Corn Soup</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">四季沙拉</div><div class="item-en">Salad</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">水果袋（蘋果）</div><div class="item-en">Fruit Bag (Apple)</div></div></label>
+      <label class="item" style="opacity:.5;pointer-events:none;"><input type="checkbox" disabled><div class="item-text"><div class="item-zh">水果袋（番茄）<span style="color:#DA291C;font-size:.78rem;"> 目前無供應</span></div><div class="item-en">Fruit Bag (Tomato) <span style="font-size:.78rem;">Currently unavailable</span></div></div></label>
+      <label class="item" style="opacity:.5;pointer-events:none;"><input type="checkbox" disabled><div class="item-text"><div class="item-zh">水果袋（芭樂）<span style="color:#DA291C;font-size:.78rem;"> 目前無供應</span></div><div class="item-en">Fruit Bag (Guava) <span style="font-size:.78rem;">Currently unavailable</span></div></div></label>
+    </div>
+
+    <div class="section-title">甜點 Desserts &amp; Snacks</div>
+    <div class="menu-grid">
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">地瓜吉拿棒</div><div class="item-en">Sweet Potato Churros</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">草莓白巧克力三角派</div><div class="item-en">Strawberry White Choco Sankaku Pie</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">蘋果派</div><div class="item-en">Apple Pie</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">蛋捲冰淇淋</div><div class="item-en">Ice Cream Cone</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">大蛋捲冰淇淋</div><div class="item-en">Large Ice Cream Cone</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">OREO 冰炫風®</div><div class="item-en">OREO McFlurry</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">雙倍 OREO 冰炫風</div><div class="item-en">Double OREO McFlurry</div></div></label>
+      <label class="item" style="opacity:.5;pointer-events:none;"><input type="checkbox" disabled><div class="item-text"><div class="item-zh">草莓 OREO 冰炫風<span style="color:#DA291C;font-size:.78rem;"> 目前無供應</span></div><div class="item-en">Strawberry OREO McFlurry <span style="font-size:.78rem;">Currently unavailable</span></div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">奶昔（香草風味）</div><div class="item-en">Milkshake (Vanilla)</div></div></label>
+      <label class="item"><input type="checkbox"><div class="item-text"><div class="item-zh">奶昔（草莓風味）</div><div class="item-en">Milkshake (Strawberry)</div></div></label>
+    </div>
+  </div>
+
+  <!-- ══════════ 點餐用語 Phrases ══════════ -->
+  <div class="section" id="tab-phrases">
+    <div class="section-title">實用點餐句型 Useful Ordering Phrases</div>
+
+    <div class="phrase-block">
+      <div class="en">Hello, I would like a <u>Big Mac® Meal</u>, please.</div>
+      <div class="en">With <u>fries and Sprite</u>.</div>
+      <div class="zh">請給我一份大麥克全餐，搭配薯條和雪碧。</div>
+    </div>
+    <div class="phrase-block">
+      <div class="en">Anything else? <span style="font-weight:normal;color:#888;">（店員問）</span></div>
+      <div class="zh">還需要別的嗎？</div>
+    </div>
+    <div class="phrase-block">
+      <div class="en">Yes, I would like <u>dessert card corn soup and ice cream</u>. For here, please.</div>
+      <div class="zh">好的，我還要用甜心卡買玉米湯和冰淇淋。內用。</div>
+    </div>
+    <div class="phrase-block">
+      <div class="en">It's <u>_____</u> dollars. Cash or card? <span style="font-weight:normal;color:#888;">（店員問）</span></div>
+      <div class="zh">總共___元。付現還是刷卡？</div>
+    </div>
+    <div class="phrase-block">
+      <div class="en">Cash, thank you. Have a nice day.</div>
+      <div class="zh">付現，謝謝。祝你有個美好的一天。</div>
+    </div>
+
+    <div class="section-title" style="margin-top:24px;">突發狀況 Unexpected Situations</div>
+
+    <div class="phrase-block">
+      <div class="en">Would you like ketchup? <span style="font-weight:normal;color:#888;">（店員問・買薯條時）</span></div>
+      <div class="zh">你要番茄醬嗎？</div>
+      <div class="en" style="margin-top:6px;">Yes, please. &nbsp;/&nbsp; No, thank you.</div>
+      <div class="zh">好的，謝謝。／不用了，謝謝。</div>
+    </div>
+
+    <div class="phrase-block">
+      <div class="en">Which sauce would you like? <span style="font-weight:normal;color:#888;">（店員問・買雞塊時）</span></div>
+      <div class="zh">你要哪種醬？</div>
+      <div style="margin-top:8px;">
+        <div class="en">Sweet Sour Sauce &nbsp;／&nbsp; 糖醋醬</div>
+        <div class="en">Thai Chili Sauce &nbsp;／&nbsp; 泰式辣醬</div>
+        <div class="en">Honey Mustard Sauce &nbsp;／&nbsp; 蜂蜜芥末醬</div>
+      </div>
+    </div>
+
+    <div class="phrase-block">
+      <div class="en">Which dressing would you like? <span style="font-weight:normal;color:#888;">（店員問・買沙拉時）</span></div>
+      <div class="zh">你要哪種沙拉醬？</div>
+      <div style="margin-top:8px;">
+        <div class="en">Thousand Island Sauce &nbsp;／&nbsp; 千島醬</div>
+        <div class="en">Japanese Salad Sauce &nbsp;／&nbsp; 和風醬</div>
+      </div>
+    </div>
+
+    <div class="section-title" style="margin-top:24px;">常用詞彙 Key Vocabulary</div>
+    <div class="menu-grid">
+      <div class="info-card"><div class="item-zh">套餐</div><div class="item-en">Combo</div></div>
+      <div class="info-card"><div class="item-zh">全餐</div><div class="item-en">Value Meal</div></div>
+      <div class="info-card"><div class="item-zh">不加冰</div><div class="item-en">No ice</div></div>
+      <div class="info-card"><div class="item-zh">熱的</div><div class="item-en">Hot</div></div>
+      <div class="info-card"><div class="item-zh">冰的</div><div class="item-en">Iced (Cold)</div></div>
+      <div class="info-card"><div class="item-zh">辣味</div><div class="item-en">Spicy</div></div>
+      <div class="info-card"><div class="item-zh">原味</div><div class="item-en">Original</div></div>
+      <div class="info-card"><div class="item-zh">小</div><div class="item-en">Small</div></div>
+      <div class="info-card"><div class="item-zh">中</div><div class="item-en">Medium</div></div>
+      <div class="info-card"><div class="item-zh">大</div><div class="item-en">Large</div></div>
+      <div class="info-card"><div class="item-zh">現金</div><div class="item-en">Cash</div></div>
+      <div class="info-card"><div class="item-zh">卡片</div><div class="item-en">Card</div></div>
+      <div class="info-card"><div class="item-zh">找零錢</div><div class="item-en">Change</div></div>
+      <div class="info-card"><div class="item-zh">收據</div><div class="item-en">Receipt</div></div>
+      <div class="info-card"><div class="item-zh">總共</div><div class="item-en">Total</div></div>
+      <div class="info-card"><div class="item-zh">袋子</div><div class="item-en">Bag</div></div>
+      <div class="info-card"><div class="item-zh">價格</div><div class="item-en">Price</div></div>
+      <div class="info-card"><div class="item-zh">付款</div><div class="item-en">Pay</div></div>
+    </div>
+  </div>
+
+</main>
+
+<!-- ── Order Panel ── -->
+<!-- Cart Modal -->
+<div id="cart-modal">
+  <div id="cart-box">
+    <div id="cart-header">
+      <span>購物車 My Order</span>
+      <button id="cart-close" onclick="closeCart()">&#x2715;</button>
+    </div>
+    <div id="cart-list"></div>
+  </div>
+</div>
+
+<div id="order-panel">
+  <div id="order-summary">
+    <strong>我的點餐清單 My Order</strong>
+    <div id="order-items"><span style="opacity:.7;">尚未選擇 Nothing selected yet</span></div>
+  </div>
+  <button id="clear-btn" onclick="clearOrder()">清除<br>Clear</button>
+  <button id="cart-btn" onclick="openCart()">購物車<br>My Order</button>
+</div>
+
+<script>
+  // Tab switching
+  document.querySelectorAll('#tabs button').forEach(btn => {
+    btn.addEventListener('click', function() {
+      const tabId = this.dataset.tab;
+      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+      document.getElementById('tab-' + tabId).classList.add('active');
+      document.querySelectorAll('#tabs button').forEach(b => b.classList.remove('active'));
+      this.classList.add('active');
+    });
+  });
+
+  // Checkbox selection
+  document.querySelectorAll('label.item input[type="checkbox"]').forEach(cb => {
+    cb.addEventListener('change', function() {
+      const label = this.closest('label.item');
+      if (this.checked) {
+        label.classList.add('selected');
+      } else {
+        label.classList.remove('selected');
+      }
+      renderOrder();
+    });
+  });
+
+  // Radio button selection (全餐配餐) — 支援再點一次取消選取
+  document.querySelectorAll('label.item input[type="radio"]').forEach(rb => {
+    rb.addEventListener('click', function() {
+      if (this.dataset.wasChecked === 'true') {
+        // 再點一次 → 取消選取
+        this.checked = false;
+        this.dataset.wasChecked = 'false';
+        this.closest('label.item').classList.remove('selected');
+      } else {
+        // 同群組其他選項取消高亮
+        document.querySelectorAll(`label.item input[type="radio"][name="${this.name}"]`).forEach(r => {
+          r.closest('label.item').classList.remove('selected');
+          r.dataset.wasChecked = 'false';
+        });
+        this.dataset.wasChecked = 'true';
+        this.closest('label.item').classList.add('selected');
+      }
+      renderOrder();
+    });
+  });
+
+  function getChecked() {
+    return Array.from(document.querySelectorAll('label.item input[type="checkbox"]:checked, label.item input[type="radio"]:checked'));
+  }
+
+  function renderOrder() {
+    const checked = getChecked();
+    const el = document.getElementById('order-items');
+    if (checked.length === 0) {
+      el.innerHTML = '<span style="opacity:.7;">尚未選擇 Nothing selected yet</span>';
+    } else {
+      el.textContent = `已選 ${checked.length} 項 ｜ ${checked.length} item${checked.length > 1 ? 's' : ''} selected`;
+    }
+  }
+
+  function clearOrder() {
+    document.querySelectorAll('label.item input[type="checkbox"]:checked').forEach(cb => {
+      cb.checked = false;
+      cb.closest('label.item').classList.remove('selected');
+    });
+    document.querySelectorAll('label.item input[type="radio"]').forEach(rb => {
+      rb.checked = false;
+      rb.dataset.wasChecked = 'false';
+      rb.closest('label.item').classList.remove('selected');
+    });
+    renderOrder();
+  }
+
+  function openCart() {
+    const checked = getChecked();
+    const list = document.getElementById('cart-list');
+    if (checked.length === 0) {
+      list.innerHTML = '<div id="cart-empty">尚未選擇任何餐點<br>Nothing selected yet</div>';
+    } else {
+      list.innerHTML = checked.map(cb => {
+        const zhEl = cb.closest('label.item').querySelector('.item-zh');
+        const enEl = cb.closest('label.item').querySelector('.item-en');
+        // 用 textContent 確保隱藏分頁的項目也能正確讀取
+        const zh = zhEl ? zhEl.textContent.trim() : '';
+        const en = enEl ? enEl.textContent.trim() : '';
+        return `<div class="cart-item"><div class="c-zh">${zh}</div><div class="c-en">${en}</div></div>`;
+      }).join('');
+    }
+    document.getElementById('cart-modal').classList.add('open');
+  }
+
+  function closeCart() {
+    document.getElementById('cart-modal').classList.remove('open');
+  }
+
+  // Close modal when clicking outside the box
+  document.getElementById('cart-modal').addEventListener('click', function(e) {
+    if (e.target === this) closeCart();
+  });
+</script>
+</body>
+</html>
